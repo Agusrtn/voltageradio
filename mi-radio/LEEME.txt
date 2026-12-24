@@ -43,6 +43,9 @@ LIMITES DE ESTA VERSION
   En WebRTC los demás participantes pueden conocer datos de tu conexión de red.
 - YouTube usa su reproductor oficial y el video permanece visible; no se extrae
   el audio por separado.
+- Los videos añadidos desde el panel se guardan como enlaces y metadatos en
+  Supabase. Se pueden buscar en la biblioteca y emitir desde el panel, pero no
+  se suben ni descargan como archivos. Las sesiones guardadas usan archivos MP3.
 - La normalizacion con FFmpeg del servidor antiguo ya no se ejecuta. Sube MP3
   preparados previamente.
 - La configuracion antigua de datos.json y los archivos locales no se importan

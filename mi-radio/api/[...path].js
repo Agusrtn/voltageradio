@@ -690,6 +690,15 @@ module.exports = async function handler(req, res) {
       data.videos = [...(data.videos || []).filter(video => video.id !== id), {
         id, dur, titulo: String(body.titulo || id).slice(0, 100),
       }].slice(-100);
+    } else if (route === 'video/seleccionar') {
+      const index = (data.videos || []).findIndex(video => video.id === String(body.id || ''));
+      if (index < 0) return reply(res, 404, { error: 'El video no existe en la biblioteca.' });
+      data.videos = [...data.videos.slice(index), ...data.videos.slice(0, index)];
+      data.auto = true;
+      data.fuente = 'youtube';
+      data.session = null;
+      data.rotacionInicio = new Date().toISOString();
+      data.videoInicio = new Date().toISOString();
     } else if (route === 'video/quitar') {
       data.videos = (data.videos || []).filter(video => video.id !== body.id);
     } else if (route === 'fuente') {

@@ -187,6 +187,26 @@ test('API de radio sobre Vercel', async t => {
       assert.equal((await call('sesion/parar', { method: 'POST' })).status, 200);
     });
 
+    await t.test('permite buscar y seleccionar videos guardados para emitirlos', async () => {
+      data.videos = [
+        { id: 'aaaaaaaaaaa', dur: 120, titulo: 'Primera canción' },
+        { id: 'bbbbbbbbbbb', dur: 150, titulo: 'Video elegido' },
+      ];
+      const selected = await call('video/seleccionar', {
+        method: 'POST',
+        body: { id: 'bbbbbbbbbbb' },
+      });
+      assert.equal(selected.status, 200);
+      assert.deepEqual(data.videos.map(video => video.id), ['bbbbbbbbbbb', 'aaaaaaaaaaa']);
+      const admin = await call('admin');
+      assert.equal(admin.json.fuente, 'youtube');
+      assert.equal(admin.json.video.id, 'bbbbbbbbbbb');
+      assert.equal((await call('video/seleccionar', {
+        method: 'POST',
+        body: { id: 'ccccccccccc' },
+      })).status, 404);
+    });
+
     await t.test('crea salas P2P y enruta señales solo a participantes', async () => {
       assert.equal((await call('sala/crear', { method: 'POST', admin: false })).status, 401);
       const created = await call('sala/crear', { method: 'POST' });

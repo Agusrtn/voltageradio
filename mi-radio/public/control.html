@@ -154,7 +154,7 @@
       </section>
 
       <section class="card wide" id="biblioteca">
-        <div class="card-head"><h2>Biblioteca musical</h2><span class="tag">MP3 e imágenes</span></div>
+        <div class="card-head"><h2>Biblioteca musical</h2><span class="tag">MP3, imágenes y YouTube</span></div>
         <label class="stack" for="carp"><span class="help">Carpeta de destino (vacía = música general; usa “jingles” para efectos)</span><input id="carp" placeholder="Ej.: entrevistas"></label>
         <div class="subsection">
           <div class="card-head"><h3>Subir archivos</h3></div>
@@ -167,8 +167,8 @@
           <input id="cada" type="number" min="0" max="100" value="4" style="width:100px">
         </div>
         <div class="subsection">
-          <div class="card-head"><h3>Buscar en la biblioteca</h3><span id="cuantas" class="tag">0 canciones</span></div>
-          <input id="busca" class="fill" type="search" placeholder="Buscar por canción o carpeta">
+          <div class="card-head"><h3>Buscar en la biblioteca</h3><span id="cuantas" class="tag">0 elementos</span></div>
+          <input id="busca" class="fill" type="search" placeholder="Buscar canciones, videos o carpeta">
           <ul class="list" id="lista"></ul>
         </div>
       </section>
@@ -248,23 +248,35 @@
     }
     function paintLibrary(){
       const query=$('busca').value.trim().toLowerCase();
-      const all=[...(S.biblioteca||[]),...(S.imagenes||[])];
-      const found=all.filter(x=>(x.carpeta+' '+x.nombre).toLowerCase().includes(query));
+      const videos=(S.videos||[]).map(video=>({...video,tipo:'youtube',nombre:video.titulo,carpeta:'YouTube'}));
+      const all=[...(S.biblioteca||[]),...(S.imagenes||[]),...videos];
+      const found=all.filter(x=>(x.carpeta+' '+x.nombre+' '+(x.id||'')).toLowerCase().includes(query));
       const signature=query+JSON.stringify(found);
       if(signature===firma)return;firma=signature;
-      const songs=found.filter(item=>item.tipo==='audio').length,images=found.length-songs;
-      $('cuantas').textContent=songs+' canciones · '+images+' imágenes';
-      if(!found.length){emptyList($('lista'),query?'No hay resultados para esa búsqueda.':'La biblioteca está vacía. Sube archivos MP3 para empezar.');return}
+      const songs=found.filter(item=>item.tipo==='audio').length;
+      const youtube=found.filter(item=>item.tipo==='youtube').length;
+      const images=found.filter(item=>item.tipo==='imagen').length;
+      $('cuantas').textContent=songs+' MP3 · '+youtube+' videos de YouTube · '+images+' imágenes';
+      if(!found.length){emptyList($('lista'),query?'No hay resultados para esa búsqueda.':'La biblioteca está vacía. Sube MP3 o añade videos de YouTube.');return}
       $('lista').replaceChildren(...found.map(item=>{
         const li=document.createElement('li'),label=document.createElement('span');label.className='item-name';
-        label.textContent=(item.carpeta?item.carpeta+' / ':'')+item.nombre.replace(/\.mp3$/i,'');
+        label.textContent=item.tipo==='youtube'?'YouTube · '+item.nombre:(item.carpeta?item.carpeta+' / ':'')+item.nombre.replace(/\.mp3$/i,'');
         li.append(label);
-        if(item.tipo==='audio'){
+        if(item.tipo==='youtube'){
+          li.append(makeButton('Emitir ahora',()=>selectVideo(item),'small'));
+          li.append(makeButton('Quitar',async()=>{
+            const r=await post('/api/video/quitar',{id:item.id});
+            if(!r.ok)status('No se pudo quitar el video.',true);
+            await tick();
+          },'small danger'));
+        }else if(item.tipo==='audio'){
           const choose=document.createElement('input');choose.type='checkbox';choose.checked=selectedPaths.has(item.path);choose.setAttribute('aria-label','Incluir en una sesión: '+item.nombre);
           choose.onchange=()=>{choose.checked?selectedPaths.add(item.path):selectedPaths.delete(item.path);$('seleccionTotal').textContent=selectedPaths.size+' seleccionadas'};
           li.append(choose,makeButton('Añadir a cola',async()=>{const r=await post('/api/cola',{path:item.path});if(!r.ok)status('No se pudo añadir la canción a la cola.',true);await tick()},'small'));
+          li.append(makeButton('Eliminar',async()=>{if(!confirm('¿Eliminar '+item.nombre+'?'))return;const r=await post('/api/borrar',{path:item.path});if(!r.ok)alert('No se pudo eliminar el archivo.');else selectedPaths.delete(item.path);await tick()},'small danger'));
+        }else{
+          li.append(makeButton('Eliminar',async()=>{if(!confirm('¿Eliminar '+item.nombre+'?'))return;const r=await post('/api/borrar',{path:item.path});if(!r.ok)alert('No se pudo eliminar el archivo.');else selectedPaths.delete(item.path);await tick()},'small danger'));
         }
-        li.append(makeButton('Eliminar',async()=>{if(!confirm('¿Eliminar '+item.nombre+'?'))return;const r=await post('/api/borrar',{path:item.path});if(!r.ok)alert('No se pudo eliminar el archivo.');else selectedPaths.delete(item.path);await tick()},'small danger'));
         return li;
       }));
     }
@@ -314,8 +326,13 @@
       if(!(S.videos||[]).length){emptyList(list,'Todavía no has añadido videos.');return}
       list.replaceChildren(...S.videos.map(video=>{
         const li=document.createElement('li'),label=document.createElement('span');label.className='item-name';label.textContent=video.titulo;
-        li.append(label,makeButton('Quitar',async()=>{await post('/api/video/quitar',{id:video.id});await tick()},'small danger'));return li;
+        li.append(label,makeButton('Emitir ahora',()=>selectVideo(video),'small'),makeButton('Quitar',async()=>{await post('/api/video/quitar',{id:video.id});await tick()},'small danger'));return li;
       }));
+    }
+    async function selectVideo(video){
+      const response=await post('/api/video/seleccionar',{id:video.id});
+      if(!response.ok)status('No se pudo seleccionar el video guardado.',true);
+      await tick();
     }
     async function savePrograms(programs){const r=await post('/api/programas',{programas});if(!r.ok)alert('No se pudo guardar la programación.');await tick()}
     function paintSessions(){
