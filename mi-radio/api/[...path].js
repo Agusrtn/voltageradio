@@ -98,7 +98,10 @@ function isAdmin(req) {
 
 function routeName(req) {
   const segments = req.query && req.query.path;
-  return Array.isArray(segments) ? segments.join('/') : String(segments || '');
+  if (segments !== undefined && segments !== null && segments !== '') {
+    return Array.isArray(segments) ? segments.join('/') : String(segments);
+  }
+  return String(req.url || '').split('?')[0].replace(/^\/api\/?/, '');
 }
 
 function bodyOf(req) {

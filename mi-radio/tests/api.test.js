@@ -92,6 +92,7 @@ test('API de radio sobre Vercel', async t => {
     };
     return handler({
       method,
+      url: `/api/${path}`,
       query: { path: path.split('/'), ...query },
       headers: admin ? { 'x-radio-admin': process.env.CLAVE_ADMIN } : {},
       body,
@@ -144,6 +145,12 @@ test('API de radio sobre Vercel', async t => {
       assert.equal(result.status, 200);
       assert.equal(result.json.cancion, 'tema');
       assert.match(result.json.pista.url, /storage\/v1\/object\/public\/radio-media\/musica\/tema\.mp3$/);
+    });
+
+    await t.test('resuelve la ruta catch-all desde la URL si falta el parámetro path', async () => {
+      const result = await call('estado', { admin: false, query: { path: undefined } });
+      assert.equal(result.status, 200);
+      assert.equal(result.json.cancion, 'tema');
     });
 
     await t.test('gestiona la cola sin perder la duración de la pista', async () => {
