@@ -5,5 +5,9 @@
   "scripts": {
     "dev": "vercel dev",
     "test": "node --test tests/api.test.js"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0"
   }
 }
