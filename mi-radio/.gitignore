@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env.ejemplo
+.vercel
+node_modules
+/datos.json
+/musica/*.mp3

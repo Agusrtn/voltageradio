@@ -1,0 +1,61 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{color-scheme:dark;--bg:#060607;--panel:rgba(255,255,255,.07);--line:rgba(255,255,255,.13);--txt:#f4f4f5;--mut:#9b9ba3;--dial:#e9e9ec;--on:#e5383b}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(90vw 70vh at 15% 0,#3a3a42,transparent),radial-gradient(70vw 60vh at 100% 100%,#26262c,transparent),var(--bg) fixed;color:var(--txt);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;padding:28px}main{max-width:1040px;margin:auto}h1{font-size:1.9rem;font-weight:650;letter-spacing:-.02em;margin:0 0 16px}h2{font-size:1.05rem;font-weight:600;margin:0 0 14px}section,.c{background:var(--panel);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(24px);box-shadow:inset 0 1px rgba(255,255,255,.08),0 20px 50px #0007;padding:20px;min-width:0}button,input,select{font:inherit;padding:9px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--txt)}select option{background:#1c1c20}input[type=range]{padding:0;accent-color:#ddd}button{cursor:pointer;background:var(--dial);color:#0a0a0b;font-weight:600}button:hover{filter:brightness(.88)}button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}button.on{background:var(--on);color:#fff}a{color:var(--txt)}li{margin:0;padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center;overflow-wrap:anywhere}ul{padding:0;margin:8px 0;list-style:none;max-height:260px;overflow:auto}.fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}p{color:var(--mut)}.rejilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;margin-top:18px}.vuela{position:fixed;bottom:0;font-size:2.6rem;pointer-events:none;animation:v 3s ease-out forwards;z-index:9}@keyframes v{to{transform:translateY(-70vh);opacity:0}}@media(max-width:600px){body{padding:14px}}@media(prefers-reduced-motion:reduce){.vuela{animation-duration:.01s}}</style>
+<title>Mi Radio</title><style>#hero{display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:28px;align-items:center}#art{aspect-ratio:1;border-radius:16px;background:#1c1c20 center/cover;display:grid;place-items:center;font-size:4rem}#t{font-size:2rem;font-weight:650;line-height:1.2;color:var(--txt);margin:8px 0 16px}#v{width:100%;height:70px}#play{width:64px;height:64px;border-radius:50%;font-size:1.5rem;padding:0}#code{overflow-wrap:anywhere}@media(max-width:600px){#hero{grid-template-columns:1fr}}</style>
+<style>:root{--acento:#ff2e63}main{padding-bottom:90px}nav{position:sticky;top:0;z-index:5;display:flex;gap:20px;overflow:auto;padding:14px 20px;margin-bottom:20px;background:#0b0b0dcc;backdrop-filter:blur(20px);border-radius:14px;border-bottom:3px solid var(--acento)}nav a{text-decoration:none;font-weight:700;white-space:nowrap}#play{background:var(--acento);color:#fff}.titular{font-size:1.6rem;font-weight:800;margin:34px 0 12px;border-left:6px solid var(--acento);padding-left:12px}.tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}.tarjetas article{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;padding-bottom:12px}.tarjetas article>*{margin-inline:14px}.tarjetas img{margin:0;width:100%;aspect-ratio:1;object-fit:cover}#top li{justify-content:flex-start}#top b{font-size:1.8rem;color:var(--acento);width:44px}#top span{flex:1}#top{max-height:none}#barra{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:14px;align-items:center;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:#0b0b0df2;border-top:1px solid var(--line)}#barra button{background:var(--acento);color:#fff}</style>
+<main><nav><a href="#hero">Escuchar</a><a href="#stop">Lista Top</a><a href="#sart">Artistas</a><a href="#snot">Noticias</a><a href="#pr">Programación</a></nav><p id="anuncio" hidden style="background:var(--acento);color:#fff;border-radius:12px;padding:10px 16px;font-weight:700"></p><h1 id="n">Mi Radio</h1><section id="hero"><div id="art">♪</div><div><p id="m"></p><p id="t"></p><canvas id="v" width="600" height="70"></canvas>
+<div class="fila"><button id="play" aria-label="Reproducir">▶</button><input id="vol" type="range" min="0" max="1" step=".01" value=".9" aria-label="Volumen"><select id="dormir" aria-label="Temporizador"><option value="0">Sin temporizador<option value="15">Apagar en 15 min<option value="30">Apagar en 30 min<option value="60">Apagar en 1 h</select></div>
+<div class="fila" id="re" style="margin-top:12px"><button>🔥</button><button>❤️</button><button>👏</button><button>😂</button></div><p id="prox"></p></div></section>
+<section id="caja" hidden style="margin-top:18px;aspect-ratio:16/9;padding:8px"><div id="ytp"></div></section><h2 class="titular" id="stop">Lista Top Roblox</h2><section><ul id="top"></ul><p id="aviso" role="status"></p></section>
+<h2 class="titular" id="sart">Artistas</h2><div class="tarjetas" id="arts"></div><h2 class="titular" id="snot">Noticias</h2><div class="tarjetas" id="nots"></div><div class="rejilla"><section><h2>Chat y peticiones</h2><ul id="ch"></ul><div class="fila"><input id="yo" placeholder="Tu nombre"><input id="tx" placeholder="Mensaje o canción"><button id="en">Enviar</button><button id="pe">Pedir canción</button></div></section>
+<section><h2>Programación</h2><ul id="pr"></ul></section></div></main><div id="barra"><button id="bp">▶</button><strong id="bt"></strong></div>
+<script src="/yt.js"></script>
+<script>
+let ur=null;const vuela=l=>{const max=l.length?l[l.length-1].id:0;if(ur!==null)for(const r of l)if(r.id>ur){const x=document.createElement('span');x.className='vuela';x.textContent=r.e;x.style.left=10+Math.random()*80+'vw';document.body.append(x);setTimeout(()=>x.remove(),3000)}ur=max};
+const a=new Audio();a.crossOrigin='anonymous';let ac,an,apaga,currentUrl='';
+ a.onended=()=>{currentUrl='';if(quiere)tick()};
+function parar(){quiere=false;aplica()}
+let quiere=false,ult={};
+function mudo(){a.pause();a.removeAttribute('src');a.load();currentUrl=''}
+function suena(){
+if(!ult.pista)return mudo();
+if(!ac){ac=new AudioContext();an=ac.createAnalyser();an.fftSize=128;ac.createMediaElementSource(a).connect(an);an.connect(ac.destination);pinta()}
+ac.resume();
+if(currentUrl!==ult.pista.url){currentUrl=ult.pista.url;a.src=currentUrl;a.onloadedmetadata=()=>{if(!quiere||!ult.pista)return;a.currentTime=Math.min(ult.pista.seg,Math.max(0,a.duration-1));a.play().catch(()=>{})};return}
+if(Number.isFinite(a.duration)&&Math.abs(a.currentTime-ult.pista.seg)>8)a.currentTime=Math.min(ult.pista.seg,Math.max(0,a.duration-1));
+a.play().catch(()=>{});
+}
+function aplica(){const video=videoRadio(ult,quiere);if(!quiere||video||!ult.pista)mudo();else suena();play.textContent=quiere?'■':'▶'}
+play.onclick=()=>{quiere=!quiere;aplica()};
+function pinta(){const d=new Uint8Array(64),g=v.getContext('2d');an.getByteFrequencyData(d);g.clearRect(0,0,600,70);g.fillStyle='#d4d4d8';d.forEach((x,i)=>g.fillRect(i*9.4,70-x/3.7-2,6,x/3.7+2));requestAnimationFrame(pinta)}
+vol.oninput=()=>a.volume=vol.value;a.volume=.9;
+dormir.onchange=()=>{clearTimeout(apaga);if(+dormir.value)apaga=setTimeout(parar,dormir.value*60000)};
+for(const b of re.children)b.onclick=()=>fetch('/api/reaccion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({e:b.textContent})});
+function siguiente(l){const D=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'],now=new Date();let best;
+for(const p of l){const d=new Date(now),[h,mi]=p.hora.split(':');d.setDate(d.getDate()+(D.indexOf(p.dia)-d.getDay()+7)%7);d.setHours(h,mi,0,0);if(d<=now)d.setDate(d.getDate()+7);if(!best||d<best.d)best={d,p}}
+if(!best)return'';const min=Math.ceil((best.d-now)/60000),dd=Math.floor(min/1440),hh=Math.floor(min%1440/60);return`Próximo programa: ${best.p.titulo}, en ${dd?dd+' d ':''}${hh?hh+' h ':''}${min%60} min`}
+const li=t=>{const x=document.createElement('li');x.textContent=t;return x};
+const manda=async p=>{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nombre:yo.value,texto:tx.value,peticion:p})});if(!r.ok)return;tx.value='';tick()};
+en.onclick=()=>manda(false);pe.onclick=()=>manda(true);
+async function tick(){try{const s=await(await fetch('/api/estado')).json();
+n.textContent=s.nombre;m.textContent=s.auto?'Reproducción en navegador · '+(s.fuente==='youtube'?'YouTube':'MP3'):'Radio en pausa';
+t.textContent=s.fuente==='youtube'&&s.video?s.video.titulo:s.cancion||'Sin canciones todavía';
+art.style.backgroundImage=s.portada?`url("${s.portada}")`:'';art.textContent=s.portada?'':'♪';
+ult=s;aplica();vuela(s.reacciones);prox.textContent=siguiente(s.programas);if('mediaSession' in navigator&&'MediaMetadata' in window)navigator.mediaSession.metadata=new MediaMetadata({title:s.cancion||s.nombre,artist:s.nombre});
+pr.replaceChildren(...s.programas.map(p=>{const li=document.createElement('li');li.textContent=`${p.dia} ${p.hora}: ${p.titulo}`;return li}));
+ch.replaceChildren(...s.chat.map(c=>li(`${c.peticion?'🎵 ':''}${c.nombre}: ${c.texto}`)));
+}catch{t.textContent='No hay conexión con la radio'}}
+tick();setInterval(tick,10000);
+</script>
+<script>
+bp.onclick=()=>play.click();setInterval(()=>{bp.textContent=play.textContent;bt.textContent=t.textContent},500);
+const nodo=(tag,txt)=>Object.assign(document.createElement(tag),{textContent:txt||''});
+function ficha(titulo,img,texto,enlace){const c=nodo('article');if(img)c.append(Object.assign(nodo('img'),{src:img,alt:titulo}));c.append(nodo('h3',titulo),nodo('p',texto));
+if(/^https:\/\//.test(enlace||''))c.append(Object.assign(nodo('a','Ver más'),{href:enlace,target:'_blank',rel:'noopener'}));return c}
+async function web(){const w=await(await fetch('/api/web')).json();
+const l=[...w.top].sort((x,y)=>y.votos-x.votos);
+top_();function top_(){document.getElementById('top').replaceChildren(...l.map((x,i)=>{const li=nodo('li'),mov=!x.antes?'NUEVO':x.antes>i+1?'▲':x.antes<i+1?'▼':'=';
+const b=nodo('button','Votar ('+x.votos+')');b.onclick=async()=>{const r=await fetch('/api/voto',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:x.id})});aviso.textContent=r.ok?'Voto registrado':(await r.json()).error;web()};
+li.append(nodo('b',i+1),...(x.imagen?[Object.assign(nodo('img'),{src:x.imagen,alt:'',width:48,height:48})]:[]),nodo('span',x.titulo+' · '+x.artista+'  '+mov),b);return li}))}
+arts.replaceChildren(...w.artistas.map(x=>ficha(x.nombre,x.imagen,x.texto,x.enlace)));
+anuncio.textContent=w.aviso;anuncio.hidden=!w.aviso;nots.replaceChildren(...[...w.noticias].sort((x,y)=>!!y.destacada-!!x.destacada).map(x=>ficha(x.titulo,x.imagen,x.texto,x.enlace)))}
+web();setInterval(web,30000);
+</script>

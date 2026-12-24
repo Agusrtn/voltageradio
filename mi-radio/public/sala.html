@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101114">
+  <title>Sala de voz · Mi Radio</title>
+  <style>
+    :root{color-scheme:dark;font:16px/1.55 system-ui,sans-serif;background:#101114;color:#f4f5f7}
+    *{box-sizing:border-box}
+    body{min-height:100vh;margin:0;padding:24px;background:radial-gradient(60rem 36rem at 0 0,#39232a,transparent),#101114}
+    main{max-width:760px;margin:0 auto;padding:clamp(20px,5vw,38px);border:1px solid #30333c;border-radius:20px;background:#191b20}
+    h1{margin:.25em 0;font-size:clamp(1.8rem,6vw,2.7rem)}
+    p{color:#b0b4bf}.note{padding:12px;border-left:3px solid #8caaff;background:#8caaff0d;border-radius:0 9px 9px 0}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    input,button{font:inherit;border:1px solid #3a3e49;border-radius:10px;padding:10px 14px;background:#111318;color:inherit}
+    input{flex:1 1 210px;min-width:0}button{cursor:pointer;background:#e63845;border-color:#e63845;font-weight:700}
+    button.secondary{background:#252831;border-color:#3a3e49}button:disabled{opacity:.55;cursor:wait}
+    #status{min-height:1.5em;color:#b0b4bf}ul{padding:0;list-style:none}
+    li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #ffffff16}
+    li span{min-width:0;overflow-wrap:anywhere}.pill{padding:3px 9px;border-radius:99px;background:#ffffff12;color:#c3c6ce;font-size:.82rem}
+    audio{width:min(100%,360px);height:38px}
+    @media(max-width:520px){body{padding:10px}main{padding:20px}li{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+  <main>
+    <p>MI RADIO · DIRECTO</p>
+    <h1>Sala de voz</h1>
+    <p class="note">El audio viaja directamente entre los navegadores conectados; el servidor solo intercambia datos para establecer la llamada. Los otros participantes pueden ver tu dirección de red. Permite el micrófono y usa auriculares para evitar eco. La sala admite hasta 6 personas y no tiene retransmisión 24/7.</p>
+    <section id="entry">
+      <div class="row"><input id="name" maxlength="30" autocomplete="name" placeholder="Tu nombre"><button id="join" type="button">Entrar con micrófono</button></div>
+    </section>
+    <section id="controls" hidden>
+      <div class="row"><button id="mute" class="secondary" type="button">Silenciar micrófono</button><button id="leave" class="secondary" type="button">Salir de la sala</button><span id="count" class="pill">1 participante</span></div>
+      <p id="status" role="status" aria-live="polite"></p>
+      <ul id="people"></ul>
+    </section>
+    <p id="entryStatus" role="status" aria-live="polite"></p>
+    <p><a href="/control" style="color:inherit">Volver al panel</a></p>
+  </main>
+  <script>
+    const $=id=>document.getElementById(id);
+    const roomId=new URLSearchParams(location.search).get('room')||'';
+    const peerId=crypto.randomUUID();
+    const peers=new Map();
+    let localStream=null,cursor=0,polling=false,joined=false,heartbeat;
+    const api='/api/sala/'+encodeURIComponent(roomId);
+
+    function say(message){$('status').textContent=message}
+    async function request(path,body){
+      const response=await fetch(api+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+      const result=await response.json();
+      if(!response.ok)throw Error(result.error||'No se pudo conectar con la sala.');
+      return result;
+    }
+    async function signal(to,kind,payload){await request('/senal',{from:peerId,to,kind,payload})}
+
+    function addParticipant(peerId,name){
+      let item=document.querySelector('[data-peer="'+peerId+'"]');
+      if(!item){
+        item=document.createElement('li');item.dataset.peer=peerId;
+        const title=document.createElement('span');title.textContent=name||'Invitado';
+        item.append(title);$('people').append(item);
+      }else item.firstChild.textContent=name||'Invitado';
+      return item;
+    }
+
+    function createPeer(remoteId,name){
+      if(peers.has(remoteId))return peers.get(remoteId);
+      const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+      const item=addParticipant(remoteId,name);
+      const pendingCandidates=[];
+      peers.set(remoteId,{pc,item,pendingCandidates});
+      for(const track of localStream.getTracks())pc.addTrack(track,localStream);
+      pc.onicecandidate=event=>{if(event.candidate)signal(remoteId,'candidate',event.candidate.toJSON()).catch(error=>say(error.message))};
+      pc.ontrack=event=>{
+        let audio=item.querySelector('audio');
+        if(!audio){audio=document.createElement('audio');audio.autoplay=true;audio.controls=true;audio.setAttribute('aria-label','Audio de '+(name||'participante'));item.append(audio)}
+        audio.srcObject=event.streams[0];
+        audio.play().catch(()=>say('Pulsa reproducir en el control de audio para escuchar a '+(name||'la otra persona')+'.'));
+      };
+      pc.onconnectionstatechange=()=>{
+        if(pc.connectionState==='failed')say('No se pudo enlazar con '+(name||'un participante')+'. Puede que su red necesite TURN.');
+        else if(pc.connectionState==='connected')say('Conectado con '+(name||'un participante')+'.');
+      };
+      return peers.get(remoteId);
+    }
+
+    async function processSignal(message){
+      const peer=peers.get(message.sender_id);
+      if(!peer)return;
+      if(message.kind==='offer'){
+        await peer.pc.setRemoteDescription(message.payload);
+        for(const candidate of peer.pendingCandidates.splice(0))await peer.pc.addIceCandidate(candidate);
+        const answer=await peer.pc.createAnswer();
+        await peer.pc.setLocalDescription(answer);
+        await signal(message.sender_id,'answer',peer.pc.localDescription.toJSON());
+      }else if(message.kind==='answer'){
+        await peer.pc.setRemoteDescription(message.payload);
+        for(const candidate of peer.pendingCandidates.splice(0))await peer.pc.addIceCandidate(candidate);
+      }else if(message.kind==='candidate'){
+        const candidate=new RTCIceCandidate(message.payload);
+        if(peer.pc.remoteDescription)await peer.pc.addIceCandidate(candidate);
+        else peer.pendingCandidates.push(candidate);
+      }
+    }
+
+    async function poll(){
+      if(!joined||polling)return;
+      polling=true;
+      try{
+        const query=new URLSearchParams({peerId,name:$('name').value.trim()||'Invitado',since:String(cursor)});
+        const result=await request('?'+query.toString());
+        const active=new Set(result.participantes.map(person=>person.peer_id));
+        for(const person of result.participantes){
+          if(!peers.has(person.peer_id)){
+            const peer=createPeer(person.peer_id,person.name);
+            if(peerId<person.peer_id){
+              const offer=await peer.pc.createOffer();
+              await peer.pc.setLocalDescription(offer);
+              await signal(person.peer_id,'offer',peer.pc.localDescription.toJSON());
+            }
+          }
+        }
+        for(const message of result.senales){
+          try{await processSignal(message)}finally{cursor=Math.max(cursor,Number(message.id)||0)}
+        }
+        for(const [id,peer] of peers){
+          if(!active.has(id)){peer.pc.close();peer.item.remove();peers.delete(id)}
+        }
+        $('count').textContent=(result.participantes.length+1)+' participante(s)';
+        say('En la sala · micrófono '+(localStream.getAudioTracks()[0].enabled?'activo':'silenciado')+'.');
+        return true;
+      }catch(error){say(error.message);return false}
+      finally{polling=false}
+    }
+
+    async function leave(){
+      if(!joined)return;
+      joined=false;clearInterval(heartbeat);
+      for(const {pc} of peers.values())pc.close();
+      peers.clear();$('people').replaceChildren();localStream.getTracks().forEach(track=>track.stop());
+      try{await request('/salir',{peerId})}catch{}
+      $('controls').hidden=true;$('entry').hidden=false;$('count').textContent='1 participante';
+    }
+
+    $('join').onclick=async()=>{
+      if(!roomId||!crypto.randomUUID||!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){
+        $('entryStatus').textContent='Abre el enlace de invitación en un navegador compatible y con HTTPS.';
+        return;
+      }
+      $('join').disabled=true;$('entryStatus').textContent='Solicitando permiso para el micrófono…';
+      try{
+        localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+        joined=true;
+        $('entry').hidden=true;$('controls').hidden=false;$('entryStatus').textContent='';
+        addParticipant(peerId,$('name').value.trim()||'Invitado');
+        if(!await poll()){
+          const error=$('status').textContent;
+          await leave();
+          $('entryStatus').textContent=error;
+          return;
+        }
+        heartbeat=setInterval(poll,1800);
+      }catch(error){
+        if(localStream)localStream.getTracks().forEach(track=>track.stop());
+        $('entryStatus').textContent=error.name==='NotAllowedError'?'Permite el acceso al micrófono para entrar.':error.message;
+      }finally{$('join').disabled=false}
+    };
+    $('mute').onclick=()=>{
+      const track=localStream&&localStream.getAudioTracks()[0];
+      if(!track)return;
+      track.enabled=!track.enabled;
+      $('mute').textContent=track.enabled?'Silenciar micrófono':'Activar micrófono';
+      say('En la sala · micrófono '+(track.enabled?'activo':'silenciado')+'.');
+    };
+    $('leave').onclick=leave;
+    addEventListener('pagehide',()=>{if(joined)navigator.sendBeacon(api+'/salir',new Blob([JSON.stringify({peerId})],{type:'application/json'}))});
+    if(!roomId){$('join').disabled=true;$('entryStatus').textContent='Falta el enlace de invitación. Pide al administrador que cree una sala.'}
+  </script>
+</body>
+</html>

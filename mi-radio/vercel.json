@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/control", "destination": "/control.html" },
+    { "source": "/editor", "destination": "/editor.html" },
+    { "source": "/obs", "destination": "/obs.html" },
+    { "source": "/estudio", "destination": "/sala.html" },
+    { "source": "/sala", "destination": "/sala.html" }
+  ]
+}

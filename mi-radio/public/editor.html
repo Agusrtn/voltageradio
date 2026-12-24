@@ -1,0 +1,56 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Redacción de la radio</title>
+<style>
+:root{color-scheme:dark;--ac:#ff2e63;--l:#ffffff1c;--p:#ffffff0d}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(80vw 60vh at 0 0,#35353d,transparent),#08080a;color:#f4f4f5;font:15px/1.5 "Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:230px 1fr}
+aside{padding:20px;border-right:1px solid var(--l);background:#0006}aside h1{font-size:1.2rem;border-left:5px solid var(--ac);padding-left:10px}aside button,aside a{display:block;width:100%;text-align:left;margin:4px 0;padding:10px 12px;background:none;border:0;border-radius:10px;color:inherit;text-decoration:none;cursor:pointer;font:inherit}aside button.on{background:var(--ac);font-weight:700}
+main{padding:28px;min-width:0}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}.k{background:var(--p);border:1px solid var(--l);border-radius:16px;padding:16px;backdrop-filter:blur(20px);overflow-wrap:anywhere}.k img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px}.num{font-size:2.4rem;font-weight:800;color:var(--ac)}
+input,textarea,.b{font:inherit;color:inherit;background:var(--p);border:1px solid var(--l);border-radius:10px;padding:10px 12px}.b{cursor:pointer;margin:4px 4px 0 0}.pri{background:var(--ac);border-color:var(--ac);font-weight:700}label{display:block;margin-bottom:10px;text-transform:capitalize}label input,label textarea{display:block;width:100%}dialog{width:min(520px,94vw);background:#17171b;color:inherit;border:1px solid var(--l);border-radius:18px;padding:22px}dialog::backdrop{background:#000b;backdrop-filter:blur(6px)}
+@media(max-width:700px){body{display:block}aside{display:flex;overflow:auto}aside h1{display:none}aside button,aside a{width:auto;white-space:nowrap}}
+</style>
+<aside id="menu"><h1>Redacción</h1></aside><main><h2 id="tit"></h2><p id="ok" role="status"></p><div id="z"></div></main><dialog id="dlg"></dialog>
+<script>
+const SEC={inicio:'Resumen',top:'Lista Top',artistas:'Artistas',noticias:'Noticias',aviso:'Aviso en portada'};
+const CAMPOS={top:['titulo','artista','imagen','enlace'],artistas:['nombre','genero','texto','imagen','enlace'],noticias:['titulo','fecha','texto','imagen','enlace']};
+let W,E={},sec='inicio',q='',adminKey=sessionStorage.getItem('radioAdminKey')||'';
+const n=(t,p={},...h)=>{const e=Object.assign(document.createElement(t),p);e.append(...h);return e};
+function getAdminKey(){if(!adminKey){adminKey=prompt('Introduce la clave de administrador de la radio:')||'';if(adminKey)sessionStorage.setItem('radioAdminKey',adminKey)}return adminKey}
+const post=(u,b)=>{const key=getAdminKey();if(!key)return Promise.reject(Error('Hace falta la clave de administrador.'));
+return fetch(u,{method:'POST',headers:{'Content-Type':'application/json','x-radio-admin':key},body:b})};
+async function subirImagen(file){
+const name='web-'+Date.now()+'.'+file.name.split('.').pop(),prepared=await post('/api/upload-url',JSON.stringify({nombre:name,carpeta:'web'}));
+if(!prepared.ok)throw Error((await prepared.json()).error||'No se pudo preparar la imagen.');
+const signed=await prepared.json(),uploaded=await fetch(signed.uploadUrl,{method:'PUT',headers:{'Content-Type':signed.mime},body:file});
+if(!uploaded.ok)throw Error('Supabase rechazó la imagen.');
+const saved=await post('/api/medios',JSON.stringify({path:signed.path,nombre:signed.nombre,carpeta:signed.carpeta,duracion:0}));
+if(!saved.ok)throw Error((await saved.json()).error||'No se pudo registrar la imagen.');
+return signed.publicUrl
+}
+const boton=(t,fn,c='')=>n('button',{type:'button',className:'b '+c,textContent:t,onclick:fn});
+async function guardar(c){const r=await post('/api/web',JSON.stringify({[c]:W[c]}));ok.textContent=r.ok?'Guardado y publicado':'No se pudo guardar';pinta()}
+function editar(c,x){const d={...(x||{id:Date.now().toString(36),votos:0,destacada:false})},ins={},vista=n('img',{alt:'Vista previa',style:'max-width:100%;max-height:160px',src:d.imagen||'',hidden:!d.imagen});
+const f=n('form',{method:'dialog'},n('h3',{textContent:(x?'Editar en ':'Nuevo en ')+SEC[c]}));
+for(const k of CAMPOS[c]){ins[k]=n(k==='texto'?'textarea':'input',{value:d[k]||'',rows:4,type:k==='fecha'?'date':'text'});f.append(n('label',{},k,ins[k]))}
+ins.imagen.oninput=()=>{vista.src=ins.imagen.value;vista.hidden=!ins.imagen.value};
+const file=n('input',{type:'file',accept:'.jpg,.jpeg,.png,.webp'});
+file.onchange=async()=>{const a=file.files[0];if(!a)return;try{ins.imagen.value=await subirImagen(a);ins.imagen.oninput()}catch(error){alert(error.message)}};
+f.append(n('label',{},'o sube una foto',file),vista,n('p',{},boton('Guardar',()=>{if(!ins[CAMPOS[c][0]].value.trim())return ins[CAMPOS[c][0]].focus();for(const k in ins)d[k]=ins[k].value;W[c]=x?W[c].map(y=>y===x?d:y):[d,...W[c]];dlg.close();guardar(c)},'pri'),boton('Cancelar',()=>dlg.close())));
+dlg.replaceChildren(f);dlg.showModal()}
+function mover(c,i,s){const l=[...W[c]],j=i+s;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];W[c]=l;guardar(c)}
+function lista(){const c=sec,g=document.getElementById('g');
+g.replaceChildren(...W[c].map((x,i)=>[x,i]).filter(([x])=>JSON.stringify(x).toLowerCase().includes(q)).map(([x,i])=>{const k=n('div',{className:'k'});if(x.imagen)k.append(n('img',{src:x.imagen,alt:''}));
+k.append(n('h3',{textContent:(x.destacada?'★ ':'')+(x.titulo||x.nombre)}),n('p',{textContent:c==='top'?x.artista+' · '+x.votos+' votos':x.genero||x.fecha||''}),boton('Editar',()=>editar(c,x),'pri'),boton('↑',()=>mover(c,i,-1)),boton('↓',()=>mover(c,i,1)));
+if(c==='noticias')k.append(boton(x.destacada?'No destacar':'Destacar',()=>{x.destacada=!x.destacada;guardar(c)}));
+k.append(boton('Quitar',()=>{if(confirm('¿Quitar esta ficha?')){W[c]=W[c].filter(y=>y!==x);guardar(c)}}));return k}))}
+function pinta(){tit.textContent=SEC[sec];for(const b of menu.querySelectorAll('button'))b.className=b.textContent===SEC[sec]?'on':'';
+if(sec==='inicio'){const cifra=(a,b)=>n('div',{className:'k'},n('div',{className:'num',textContent:a}),n('span',{textContent:b}));
+const lider=[...W.top].sort((a,b)=>b.votos-a.votos)[0];
+z.replaceChildren(n('div',{className:'g'},cifra('—','oyentes en navegador'),cifra(W.top.reduce((s,x)=>s+x.votos,0),'votos'),cifra(W.artistas.length,'artistas'),cifra(W.noticias.length,'noticias')),
+n('p',{textContent:'Sonando: '+(E.live||E.cancion||'nada')+(lider?' · Número 1: '+lider.titulo:'')}))}
+else if(sec==='aviso'){const i=n('input',{value:W.aviso||'',placeholder:'Ej.: Esta noche, gala en directo a las 22:00',style:'width:100%',maxLength:160});
+z.replaceChildren(n('div',{className:'k'},n('p',{textContent:'Se muestra arriba en la portada. Déjalo vacío para quitarlo.'}),i,boton('Publicar',()=>{W.aviso=i.value;guardar('aviso')},'pri')))}
+else{const b=n('input',{type:'search',placeholder:'Buscar…',value:q,oninput:e=>{q=e.target.value.toLowerCase();lista()}});
+z.replaceChildren(n('p',{},b,' ',boton('+ Nuevo',()=>editar(sec),'pri')),n('div',{className:'g',id:'g'}));
+if(sec==='top')z.firstChild.append(boton('Cerrar semana',()=>{if(!confirm('Se guardan las posiciones y los votos vuelven a cero'))return;W.top=[...W.top].sort((a,b)=>b.votos-a.votos).map((x,i)=>({...x,antes:i+1,votos:0}));guardar('top')}));lista()}}
+for(const [k,v] of Object.entries(SEC))menu.append(n('button',{textContent:v,onclick:()=>{sec=k;q='';ok.textContent='';pinta()}}));
+menu.append(n('a',{href:'/',target:'_blank',textContent:'Ver la web ↗'}),n('a',{href:'/control',textContent:'Ir a la emisión ↗'}));
+(async()=>{W=await(await fetch('/api/web')).json();E=await(await fetch('/api/estado')).json();pinta()})();
+</script>

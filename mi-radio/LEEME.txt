@@ -1,0 +1,58 @@
+MI RADIO - VERCEL + SUPABASE
+
+Esta version aloja la web y las funciones API en Vercel. Supabase guarda la
+configuracion y los archivos de audio/imagen. No requiere VPS.
+
+PUESTA EN MARCHA
+1. Crea un proyecto en Supabase y ejecuta supabase.sql en el SQL Editor.
+   Si ya ejecutaste una versión anterior, vuelve a ejecutar el script para
+   crear las tablas de presencia y señalización de las salas de voz.
+2. Importa el proyecto en Vercel. Si el repositorio contiene esta carpeta
+   dentro de otra, configura mi-radio como Root Directory.
+3. En Vercel > Settings > Environment Variables configura:
+   SUPABASE_URL=https://TU-PROYECTO.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=la_clave_service_role_de_supabase
+   CLAVE_ADMIN=una_clave_larga_y_unica
+   RADIO_TIME_ZONE=Europe/Madrid
+4. Despliega de nuevo. Abre /control e introduce la CLAVE_ADMIN cuando la pida.
+   El navegador la guarda solo en sessionStorage de esa pestana.
+5. Sube la musica desde Biblioteca en el panel. Los archivos locales de la
+   carpeta musica no se copian automaticamente a Supabase.
+
+SEGURIDAD
+- SUPABASE_SERVICE_ROLE_KEY es secreta: guardala solo como variable de entorno
+  de Vercel. Nunca la pongas en public/ ni la compartas.
+- El bucket radio-media es publico para que los navegadores puedan reproducir
+  audio y mostrar portadas. No guardes archivos privados en ese bucket.
+- No subas .env.local al repositorio. .gitignore ya lo excluye.
+- Los planes gratuitos tienen cuotas; no son uso ilimitado garantizado.
+
+LIMITES DE ESTA VERSION
+- Cada oyente reproduce MP3 o videos de YouTube desde su propio navegador.
+  Debe pulsar reproducir; al cerrar la pagina, su audio se detiene.
+- Las sesiones guardadas reproducen, en orden y sincronizadas, canciones de la
+  biblioteca. Al terminar, vuelve la rotación automática.
+- No hay un stream MP3 continuo generado por un servidor. El anfitrión debe
+  iniciar la sesión desde el panel; cada oyente debe mantener su página abierta
+  para escuchar. Si todos cierran la web, no queda un audio emitiéndose.
+- La sala de voz conecta directamente los navegadores con WebRTC, hasta 6
+  participantes. Cada persona necesita micrófono y una conexión compatible;
+  algunas redes no conectarán sin un servidor TURN. No hay mezcla ni relay
+  central, grabación, ni retransmisión 24/7. Para escuchar la voz hay que entrar
+  al enlace de la sala; no se incorpora como señal al reproductor público.
+  En WebRTC los demás participantes pueden conocer datos de tu conexión de red.
+- YouTube usa su reproductor oficial y el video permanece visible; no se extrae
+  el audio por separado.
+- La normalizacion con FFmpeg del servidor antiguo ya no se ejecuta. Sube MP3
+  preparados previamente.
+- La configuracion antigua de datos.json y los archivos locales no se importan
+  automaticamente.
+
+DESARROLLO LOCAL
+1. Instala Node.js.
+2. Copia .env.ejemplo como .env.local y completa las variables.
+3. Ejecuta iniciar.bat o npm run dev y abre http://localhost:3000.
+4. Ejecuta npm test para validar la API sin credenciales reales de Supabase.
+
+server.js, sala.js, instalar.sh e invitados.bat pertenecen a la version antigua
+con servidor persistente; no se usan en el despliegue Vercel.
