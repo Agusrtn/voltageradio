@@ -97,6 +97,10 @@ function isAdmin(req) {
 }
 
 function routeName(req) {
+  const route = req.query && req.query.route;
+  if (route !== undefined && route !== null && route !== '') {
+    return Array.isArray(route) ? route.join('/') : String(route);
+  }
   const segments = req.query && req.query.path;
   if (segments !== undefined && segments !== null && segments !== '') {
     return Array.isArray(segments) ? segments.join('/') : String(segments);

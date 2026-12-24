@@ -2,6 +2,7 @@
   "version": 2,
   "outputDirectory": "public",
   "rewrites": [
+    { "source": "/api/:resource/:path*", "destination": "/api/estado?route=:resource/:path*" },
     { "source": "/control", "destination": "/control.html" },
     { "source": "/editor", "destination": "/editor.html" },
     { "source": "/obs", "destination": "/obs.html" },

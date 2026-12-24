@@ -201,6 +201,13 @@ test('API de radio sobre Vercel', async t => {
       const admin = await call('admin');
       assert.equal(admin.json.fuente, 'youtube');
       assert.equal(admin.json.video.id, 'bbbbbbbbbbb');
+      const removed = await call('video/quitar', {
+        method: 'POST',
+        body: { id: 'aaaaaaaaaaa' },
+        query: { path: ['estado'], route: 'video/quitar' },
+      });
+      assert.equal(removed.status, 200);
+      assert.deepEqual(data.videos.map(video => video.id), ['bbbbbbbbbbb']);
       assert.equal((await call('video/seleccionar', {
         method: 'POST',
         body: { id: 'ccccccccccc' },
@@ -209,7 +216,10 @@ test('API de radio sobre Vercel', async t => {
 
     await t.test('crea salas P2P y enruta señales solo a participantes', async () => {
       assert.equal((await call('sala/crear', { method: 'POST', admin: false })).status, 401);
-      const created = await call('sala/crear', { method: 'POST' });
+      const created = await call('sala/crear', {
+        method: 'POST',
+        query: { path: ['estado'], route: 'sala/crear' },
+      });
       assert.equal(created.status, 200);
       const roomId = created.json.id;
       const alice = 'a3d19e8e-4e77-45a1-8ac5-a17eab85c101';
