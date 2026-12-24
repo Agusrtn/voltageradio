@@ -2,7 +2,8 @@
   "version": 2,
   "outputDirectory": "public",
   "rewrites": [
-    { "source": "/api/:resource/:path*", "destination": "/api/estado?route=:resource/:path*" },
+    { "source": "/api/:resource/:subpath", "destination": "/api/estado?route=:resource/:subpath" },
+    { "source": "/api/:resource/:subpath/:rest*", "destination": "/api/estado?route=:resource/:subpath/:rest*" },
     { "source": "/control", "destination": "/control.html" },
     { "source": "/editor", "destination": "/editor.html" },
     { "source": "/obs", "destination": "/obs.html" },
