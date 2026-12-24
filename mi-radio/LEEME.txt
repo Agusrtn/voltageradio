@@ -54,5 +54,5 @@ DESARROLLO LOCAL
 3. Ejecuta iniciar.bat o npm run dev y abre http://localhost:3000.
 4. Ejecuta npm test para validar la API sin credenciales reales de Supabase.
 
-server.js, sala.js, instalar.sh e invitados.bat pertenecen a la version antigua
-con servidor persistente; no se usan en el despliegue Vercel.
+server.legacy.js, sala.js, instalar.sh e invitados.bat pertenecen a la version
+antigua con servidor persistente; no se usan en el despliegue Vercel.
